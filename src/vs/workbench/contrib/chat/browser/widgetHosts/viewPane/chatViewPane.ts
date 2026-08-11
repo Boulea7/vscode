@@ -57,7 +57,7 @@ import { LocalChatSessionUri, getChatSessionType, isUntitledChatSession } from '
 import { ChatAgentLocation, ChatConfiguration, ChatModeKind, getDefaultNewChatSessionResource, getDefaultNewChatSessionType } from '../../../common/constants.js';
 import { AgentSessionsControl } from '../../agentSessions/agentSessionsControl.js';
 import { ACTION_ID_NEW_CHAT } from '../../actions/chatActions.js';
-import { ChatWidget, layoutChatWidgetForInputHeight } from '../../widget/chatWidget.js';
+import { ChatWidget, layoutChatWidgetForInputHeight, observeChatInputHeightForLayout } from '../../widget/chatWidget.js';
 import { ChatViewWelcomeController, IViewWelcomeDelegate } from '../../viewsWelcome/chatViewWelcomeController.js';
 import { IChatViewsWelcomeDescriptor } from '../../viewsWelcome/chatViewsWelcome.js';
 import { IWorkbenchLayoutService, LayoutSettings, Position } from '../../../../../services/layout/browser/layoutService.js';
@@ -1123,12 +1123,12 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		}));
 
 		// When showing sessions stacked, adjust the height of the sessions list to make room for chat input
-		this._register(autorun(reader => {
-			chatWidget.inputPart.height.read(reader);
-			if (this.sessionsViewerVisible && this.sessionsViewerOrientation === AgentSessionsViewerOrientation.Stacked) {
-				this.relayoutForInputHeight();
-			}
-		}));
+		this._register(observeChatInputHeightForLayout(
+			chatWidget.domNode,
+			chatWidget.inputPart.height,
+			() => this.sessionsViewerVisible && this.sessionsViewerOrientation === AgentSessionsViewerOrientation.Stacked,
+			() => this.relayoutForInputHeight(),
+		));
 
 		// Show progress badge when the current session is in progress
 		const progressBadgeDisposables = this._register(new MutableDisposable<DisposableStore>());

@@ -3579,10 +3579,8 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 		// up into `this.container` (the observed element), which is what
 		// trips the browser's "ResizeObserver loop completed with
 		// undelivered notifications" warning under bursty input (see
-		// #316509). Publishing `this.height` stays synchronous because its
-		// autorun consumers re-layout siblings/ancestors of the input
-		// container, not the container itself, so they do not feed back
-		// into the same observation phase.
+		// #316509). Publishing `this.height` stays synchronous; host consumers
+		// must schedule their own layout writes outside resize delivery.
 		const updateCarouselMaxHeightScheduler = this._register(new dom.AnimationFrameScheduler(this.container, () => this.updateToolConfirmationCarouselMaxHeight()));
 		const inputResizeObserver = this._register(new dom.DisposableResizeObserver('ChatInputPart.containerHeight', () => {
 			updateCarouselMaxHeightScheduler.schedule();

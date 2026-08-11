@@ -89,7 +89,9 @@ export interface IChatWidgetFixtureOptions {
 	 * instantiation service so callers can create instances against the same
 	 * service graph.
 	 */
-	readonly decorateInputPart?: (inputPart: ChatInputPart, instantiationService: IInstantiationService) => void;
+	readonly decorateInputPart?: (inputPart: ChatInputPart, instantiationService: IInstantiationService, model: ChatModel) => void;
+	/** Hook after the session root exists but before the input observer is constructed. */
+	readonly decorateSessionBeforeInput?: (session: HTMLElement) => void;
 	/**
 	 * When set, renders the chat as an agent host session and enables the turn
 	 * changes summary (`chat.turnStatusPills`), so completed turns with
@@ -321,6 +323,7 @@ export async function renderChatWidget(context: ComponentFixtureContext, options
 
 	const session = dom.$('.interactive-session');
 	auxContent.appendChild(session);
+	options.decorateSessionBeforeInput?.(session);
 
 	// Build the input part FIRST so the widget (with its inputPart) is registered
 	// in IChatWidgetService before the list widget renders. The renderer queries
@@ -368,7 +371,7 @@ export async function renderChatWidget(context: ComponentFixtureContext, options
 	inputPart.render(session, '', fixtureWidget);
 	inputPart.layout(width);
 
-	options.decorateInputPart?.(inputPart, instantiationService);
+	options.decorateInputPart?.(inputPart, instantiationService, model);
 	inputPart.element.classList.toggle('chat-input-hidden', options.inputVisible === false);
 
 	const listContainer = dom.$('.interactive-list');

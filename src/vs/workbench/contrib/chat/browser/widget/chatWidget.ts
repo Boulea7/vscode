@@ -22,7 +22,7 @@ import { ResourceSet } from '../../../../../base/common/map.js';
 import { Schemas } from '../../../../../base/common/network.js';
 import { IsSessionsWindowContext } from '../../../../common/contextkeys.js';
 import { filter } from '../../../../../base/common/objects.js';
-import { autorun, derived, observableFromEvent, observableValue } from '../../../../../base/common/observable.js';
+import { autorun, derived, IObservable, observableFromEvent, observableValue } from '../../../../../base/common/observable.js';
 import { extUri, isEqual } from '../../../../../base/common/resources.js';
 import { isDefined } from '../../../../../base/common/types.js';
 import { URI } from '../../../../../base/common/uri.js';
@@ -3501,6 +3501,27 @@ export class ChatWidget extends Disposable implements IChatWidget {
 export function layoutChatWidgetForInputHeight(widget: Pick<ChatWidget, 'setInputPartMaxHeightOverride' | 'layoutForInputHeight'>, inputMaxHeight: number | undefined, height: number, width: number): void {
 	widget.setInputPartMaxHeightOverride(inputMaxHeight);
 	widget.layoutForInputHeight(height, width);
+}
+
+/**
+ * Runs host layout caused by intrinsic chat input height changes outside
+ * ResizeObserver delivery, coalescing multiple height updates into one frame.
+ */
+export function observeChatInputHeightForLayout(
+	node: Node,
+	inputHeight: IObservable<number>,
+	shouldLayout: () => boolean,
+	layout: () => void,
+): IDisposable {
+	const store = new DisposableStore();
+	const scheduler = store.add(new dom.AnimationFrameScheduler(node, layout));
+	store.add(autorun(reader => {
+		inputHeight.read(reader);
+		if (shouldLayout()) {
+			scheduler.schedule();
+		}
+	}));
+	return store;
 }
 
 const MIN_LIST_HEIGHT = 50;
